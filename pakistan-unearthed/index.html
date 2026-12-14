@@ -83,6 +83,8 @@ details{margin-top:10px;background:#fff;border:2px solid #e0c98a;border-radius:1
 @media (max-width:380px){.brand{font-size:12px;padding:8px 6px}#score{padding:8px 8px}}
 #bk[hidden],.zc[hidden]{display:none!important}#bk{font-size:14px;font-weight:800}.inlv .brand{display:none}.inlv #bk{margin-right:auto}
 .zc{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;gap:8px}.zc .pill{width:46px;height:46px;padding:0;font-size:24px;line-height:1;justify-content:center;pointer-events:auto}
+@media (max-width:600px){#hint{font-size:17px}#note{font-size:17px;line-height:1.45}#card{font-size:17px}#card p,#card .tale{font-size:17px;line-height:1.45}#card .tile span{font-size:16px}#card .tile strong{font-size:17px}}
+#card .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#card .acts .big{flex:1 1 150px;min-width:0;padding-left:12px;padding-right:12px;white-space:normal}
 </style>
 <canvas id="gl" tabindex="0" aria-label="3D game world"></canvas>
 <div id="vig"></div>
@@ -124,19 +126,19 @@ try{G.done=new Set(JSON.parse(localStorage.getItem('zkk-done')||'[]'));}catch(e)
 function saveDone(){try{localStorage.setItem('zkk-done',JSON.stringify([...G.done]));}catch(e){}}
 function initGL(){
  renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+ const COARSE=matchMedia('(pointer:coarse)').matches;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,COARSE?1.5:2));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  
  scene=new THREE.Scene();
  camera=new THREE.PerspectiveCamera(48,1,.1,700);
  hemi=new THREE.HemisphereLight(0xcdeeff,0x6aa84f,.8);scene.add(hemi);
  sun=new THREE.DirectionalLight(0xfff0cf,1.0);sun.position.set(28,46,22);sun.castShadow=true;
- sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-34;sc.right=34;sc.top=34;sc.bottom=-34;sc.near=1;sc.far=140;sun.shadow.bias=-.0006;
+ sun.shadow.mapSize.set(COARSE?512:1024,COARSE?512:1024);const sc=sun.shadow.camera;sc.left=-34;sc.right=34;sc.top=34;sc.bottom=-34;sc.near=1;sc.far=140;sun.shadow.bias=-.0006;
  scene.add(sun);scene.add(sun.target);
  try{const es=new THREE.Scene(),eg=new THREE.SphereGeometry(50,24,16),col=[],p=eg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/50,c=new THREE.Color().setHSL(.58,.5,.5+.35*Math.max(0,y)+(y<0?.1:0));col.push(c.r,c.g,c.b);}eg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   es.add(new THREE.Mesh(eg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
   [[0,40,10,30,2,20],[-35,15,20,2,20,30],[35,10,-15,2,20,30]].forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),new THREE.MeshBasicMaterial({color:0xffffff}));m.position.set(a[0],a[1],a[2]);m.material.color.multiplyScalar(4);es.add(m);});
-  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.04).texture;pm.dispose();}catch(e){}
+  const pm=new THREE.PMREMGenerator(renderer);window.ENVTEX=pm.fromScene(es,.04).texture;pm.dispose();}catch(e){}
  const sg=new THREE.SphereGeometry(400,24,16);
  const sm=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color(0x3aa8ee)},bot:{value:new THREE.Color(0xd7f4ff)}},
   vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -152,7 +154,7 @@ function setMood(top,bot,fog,hemiSky,hemiGround,sunCol,sunInt){
 }
 /* ---------- materials & mesh helpers ---------- */
 const MC={};
-function metal(c){return mat(c,{metalness:.85,roughness:.3,envMapIntensity:1.3});}
+function metal(c){const k='m'+c;if(MC[k])return MC[k];const m=new THREE.MeshStandardMaterial({color:c,metalness:.85,roughness:.3,envMap:window.ENVTEX||null,envMapIntensity:1.3});return MC[k]=m;}
 function mat(c,o){const k=c+JSON.stringify(o||{});if(MC[k])return MC[k];const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.82,metalness:.02,envMapIntensity:.04,flatShading:false},o||{}));return MC[k]=m;}
 function shine(c,o){return mat(c,Object.assign({roughness:.25,metalness:.35},o||{}));}
 function glow(c,i){return new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i==null?1:i,flatShading:true,roughness:.5});}
@@ -223,8 +225,8 @@ const SFX=(()=>{let ac=null,mg=null,sg=null,mgn=null,bus=null,mus=null,step=0,on
   const iv=setInterval(()=>{if(!live()||document.hidden)return;if(k==='cave'&&R()<.5)SFX.drip();if((k==='birds'||k==='river')&&R()<.45)SFX.chirp();if(k==='wind'&&R()<.1)SFX.chirp();if(k==='sea'&&R()<.3)SFX.gull();},1700);
   amb={k,stop(){clearInterval(iv);try{s.stop();lf.stop();}catch(e){}s.disconnect();g.disconnect();}};}
  return{init,ambient,setMode(m){if(mode!==m){mode=m;step=0;if(ac)startMusic();}},
-  hit(){const f=85+R()*50;tone(f,.14,'square',.16,.5);noise(.12,.25,700+R()*500);},
-  crack(){noise(.24,.32,2200+R()*800);tone(200+R()*60,.1,'sawtooth',.09,.4);tone(90,.2,'sine',.12,.5,.03);},
+  hit(){const f=85+R()*50;tone(f,.14,'triangle',.16,.5);noise(.12,.25,700+R()*500);},
+  crack(){noise(.24,.32,2200+R()*800);tone(200+R()*60,.1,'triangle',.09,.4);tone(90,.2,'sine',.12,.5,.03);},
   clink(){const f=1500+R()*700;tone(f,.14,'triangle',.09,.7);tone(f*1.5,.1,'sine',.05,.8,.01);noise(.05,.12,5000,'highpass');},
   thud(){tone(70,.28,'sine',.22,.5);noise(.14,.18,300);},
   scrape(){noise(.11,.1+R()*.04,1800+R()*900,'bandpass',1.4);},
@@ -233,19 +235,19 @@ const SFX=(()=>{let ac=null,mg=null,sg=null,mgn=null,bus=null,mus=null,step=0,on
   pop(){tone(520,.08,'sine',.12,1.6);},ui(){tone(660,.05,'triangle',.09);tone(880,.05,'triangle',.06,1,.04);},
   win(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.14,1,i*.1));tone(1568,.7,'sine',.08,1,.42);},
   sparkle(){for(let i=0;i<8;i++)tone(1200+i*230+R()*80,.16,'sine',.05,1,i*.045);},
-  tick(){tone(900,.03,'square',.04);},whoosh(){noise(.55,.2,500,'lowpass',.7,0,5);},
+  tick(){tone(900,.03,'triangle',.04);},whoosh(){noise(.55,.2,500,'lowpass',.7,0,5);},
   splash(){noise(.32,.2,1800+R()*500);tone(300,.2,'sine',.06,.5);},
   fire(){noise(.18,.1,500);},
-  click(){tone(2300,.025,'square',.09);tone(2300,.025,'square',.09,1,.07);tone(1800,.03,'square',.08,1,.14);},
+  click(){tone(2300,.025,'triangle',.09);tone(2300,.025,'triangle',.09,1,.07);tone(1800,.03,'triangle',.08,1,.14);},
   ignite(){noise(.5,.22,300,'lowpass',.7,0,6);tone(80,.3,'sine',.2,.6);},
-  turn(){noise(.18,.07,900,'bandpass',3,0,.5);tone(300,.12,'square',.04,.8);},
-  coin(){tone(988,.08,'square',.09);tone(1319,.18,'square',.09,1,.07);},
+  turn(){noise(.18,.07,900,'bandpass',3,0,.5);tone(300,.12,'triangle',.04,.8);},
+  coin(){tone(988,.08,'triangle',.09);tone(1319,.18,'triangle',.09,1,.07);},
   bubble(){const f=300+R()*300;tone(f,.12,'sine',.07,2);},
   drip(){tone(1500+R()*400,.12,'sine',.05,.45);},
-  chirp(){const f=2400+R()*900;tone(f,.09,'sine',.018,1.3);tone(f*1.1,.1,'sine',.015,1.3,.12);},
-  gull(){const f=900+R()*200;tone(f,.3,'sawtooth',.012,.7);},
-  engine(){tone(52,.4,'sawtooth',.06,.9);noise(.3,.08,260);},
-  error(){tone(160,.18,'square',.08,.7);},
+  chirp(){},
+  gull(){},
+  engine(){tone(52,.4,'triangle',.06,.9);noise(.3,.08,260);},
+  error(){tone(160,.18,'triangle',.08,.7);},
   muteAll(m){if(m){if(on)SFX.toggle();if(musOn)SFX.toggleMusic();}else{if(!on)SFX.toggle();if(!musOn)SFX.toggleMusic();}},
   toggle(){on=!on;if(!on&&amb&&amb.stop){amb.stop();}else if(on&&amb)ambient(amb.k);return on;},
   toggleMusic(){musOn=!musOn;if(mgn)mgn.gain.value=musOn?1:0;return musOn;},
@@ -381,8 +383,8 @@ function pickBeacon(e){setNDC(e);const r=ray.intersectObjects(beacons.map(b=>b.u
 function selectSite(s){
  if(!LEVELS[s.lv]){beep('pop');floatText(s.b.position.clone().add(V(0,3,0)),'Coming soon!','#ffe27a');return;}
  beep('chime');const lv=LEVELS[s.lv];const p=s.b.position;camTo(V(p.x,p.y+1,p.z),.15,1.0,13);
- setTimeout(()=>{if(G.mode!=='map')return;openCard('<div class="kick">'+GNAME[s.g]+' &middot; '+s.prov+'</div><h2>'+s.n+'</h2><div class="kick" style="color:#8a6a2a;margin-top:10px">A story, not history</div><p class="tale" style="margin-top:4px">'+lv.tale+'</p><p><b>Fact:</b> '+lv.fact+'</p><div class="acts"><button class="big go" id="go">Start digging</button><button class="big" id="gb">Back to map</button></div>');
-  $('go').onclick=()=>{closeCard();startLevel(s);};$('gb').onclick=()=>{beep('ui');closeCard();mapCam();};},550);
+ setTimeout(()=>{if(G.mode!=='map')return;openCard('<div class="kick">'+GNAME[s.g]+' &middot; '+s.prov+'</div><h2>'+s.n+'</h2><div class="kick" style="color:#8a6a2a;margin-top:10px">A story, not history</div><p class="tale" style="margin-top:4px">'+lv.tale+'</p><p><b>Fact:</b> '+lv.fact+'</p><div class="acts"><button class="big go" id="go">Start digging</button><button class="big" id="gd">Mineral details</button><button class="big" id="gb">Back to map</button></div>');
+  $('go').onclick=()=>{closeCard();startLevel(s);};$('gb').onclick=()=>{beep('ui');closeCard();mapCam();};$('gd').onclick=()=>{beep('ui');detailsCard(s);};},550);
 }
 /* ---------- level lifecycle ---------- */
 function startLevel(s){
@@ -475,6 +477,11 @@ function loop(now){
  }
  updateParts(dt);updateCam(dt);renderer.render(scene,camera);
 }
+
+const DET={ru:'Ruby is the red form of the mineral corundum (aluminium oxide). Its red colour comes from a little chromium. It is very hard, about 9 on the Mohs scale, so only diamond is harder among common gems.',em:'Emerald is the green form of the mineral beryl. Its green colour comes from small amounts of chromium or vanadium. It has many tiny cracks, so cutters handle it gently.'};
+function detailsCard(s){const lv=LEVELS[s.lv],f=(typeof FX!=='undefined'&&FX[s.lv])||{};
+ openCard('<div class="kick">'+s.n+'</div><h2>About '+lv.name+'</h2>'+(DET[s.lv]?'<p>'+DET[s.lv]+'</p>':'')+'<p><b>Fact:</b> '+lv.fact+'</p>'+(f.eco?'<p><b>Economy:</b> '+f.eco+'</p>':'')+(f.issue?'<p><b>Challenge:</b> '+f.issue+'</p>':'')+'<div class="acts"><button class="big go" id="dg">Start digging</button><button class="big" id="db">Back</button></div>');
+ $('dg').onclick=()=>{closeCard();startLevel(s);};$('db').onclick=()=>{beep('ui');selectSite(s);};}
 </script>
 <script>
 /* ================= LEVEL: THAR COAL ================= */
@@ -802,7 +809,7 @@ function crystal(col,s){const g=new THREE.Group();const m=new THREE.MeshStandard
  g.add(mesh(new THREE.CylinderGeometry(.28*s,.32*s,1*s,6),m,0,0,0));g.add(mesh(new THREE.ConeGeometry(.28*s,.35*s,6),m,0,.67*s,0));g.add(mesh(new THREE.ConeGeometry(.32*s,.25*s,6),m,0,-.62*s,0).rotateX(Math.PI));return g;}
 function cutGem(col,s){const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.7,roughness:.05,metalness:.4,flatShading:true});
  g.add(mesh(new THREE.OctahedronGeometry(.7*s,0),m,0,0,0));g.add(mesh(new THREE.OctahedronGeometry(.45*s,0),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.5,transparent:true,opacity:.5,flatShading:true}),0,0,0));return g;}
-function scenery(L,top,lush){const g=L.group;g.add(box(70,2,44,mat(lush?0x3f8f4a:0xdfe9f2),10,-1,0));
+function scenery(L,top,lush){const g=L.group;g.add(box(70,2,44,mat(lush?0x3f8f4a:0x9aa6b2),10,-1,0));
  for(let i=0;i<10;i++){const c=cone(rr(4,7),rr(9,18),mat(i%2?0x9aa8ae:0x8a9aa0),rr(-22,40),rr(3,8),-rr(16,22),6);g.add(c);g.add(cone(rr(1.6,2.4),rr(2.2,3.4),mat(0xffffff),c.position.x,c.position.y+c.geometry.parameters.height/2-1.2,c.position.z,6));}
  if(lush)for(let i=0;i<34;i++){const x=rr(-22,40),z=(i%2?-1:1)*rr(8,17);g.add(tree(x,0,z,rr(1,1.8)));}
  else for(let i=0;i<14;i++){g.add(tree(rr(-20,40),0,(i%2?-1:1)*rr(9,16),rr(1,1.6),0xf7b6cf));}
@@ -821,18 +828,19 @@ function gemLevel(o){return{id:o.id,name:o.name,color:o.hex,mood:o.mood,fog:[60,
   {title:'Wash and sort',kind:'hold',label:'Hold to shake the sieve',rate:.2,hint:'Hold the button to shake the sieve. Gravel falls, gems stay!',cam:{t:[0,1.5,0],th:0,ph:1.0,r:12},
    note:o.n2,
    setup(L,S){const tray=box(7,.3,5,mat(0x8a5a30),0,1.2,0);L.sg.add(tray);L.sg.add(box(7,.7,.25,mat(0x6a4020),0,1.55,2.5));L.sg.add(box(7,.7,.25,mat(0x6a4020),0,1.55,-2.5));L.sg.add(box(.25,.7,5,mat(0x6a4020),3.5,1.55,0));L.sg.add(box(.25,.7,5,mat(0x6a4020),-3.5,1.55,0));
+    for(let i=0;i<=14;i++)L.sg.add(box(.07,.1,5,mat(0x2a2a2e),-3.5+i*.5,1.38,0));for(let j=0;j<=10;j++)L.sg.add(box(7,.1,.07,mat(0x2a2a2e),0,1.38,-2.5+j*.5));
     const w=box(7.4,.12,5.4,new THREE.MeshStandardMaterial({color:0x4aa8e0,transparent:true,opacity:.5}),0,.5,0);L.sg.add(w);
     S.gr=[];for(let i=0;i<34;i++){const q=rock(rr(.15,.28),o.rock,rr(-3,3),1.45,rr(-2,2),i);q.userData.th=rr(.1,.95);L.sg.add(q);S.gr.push(q);}
     S.gs=[];for(let i=0;i<5;i++){const c=crystal(o.col,.45);c.position.set(-2.4+i*1.2,1.6,rr(-1,1));L.sg.add(c);S.gs.push(c);}S.tray=tray;S.g0=S.gr.map(q=>q.position.clone());},
    update(L,S,dt,t){const sh=L.held?Math.sin(t*40)*.06:0;S.tray.position.x=sh;S.gr.forEach((q,i)=>{const gone=L.p>q.userData.th;if(gone){q.position.y=Math.max(.2,q.position.y-dt*5);q.position.x=S.g0[i].x+(gone?(q.position.y<1?.2:0):0);q.visible=q.position.y>.25;}else{q.position.x=S.g0[i].x+sh*2;}});
     S.gs.forEach((c,i)=>{c.rotation.y=t+i;c.position.y=1.65+Math.sin(t*2+i)*.05;});}},
-  {title:'Cut and polish',kind:'run',label:'Start the cutter',rate:.2,hint:'Press the button. The wheel cuts shiny flat faces into the stone.',cam:{t:[0,1.8,0],th:.15,ph:1.0,r:11},
+  {title:'Cut and polish',kind:'hold',label:'Hold to cut and polish',rate:.13,hint:'Hold the button. The wheel slowly cuts shiny flat faces into the stone.',cam:{t:[0,1.8,0],th:.15,ph:1.0,r:11},
    note:o.n3,
    setup(L,S){L.sg.add(box(6,.8,4,mat(0x555a62),0,.4,0));S.wh=cyl(1.5,1.5,.25,shine(0xc4c9d0),-1.6,1.7,.2,24);S.wh.rotation.x=Math.PI/2;L.sg.add(S.wh);L.sg.add(box(.3,1.4,.3,mat(0x333),-1.6,1.1,-.9));
     S.rough=crystal(o.col,1.6);S.rough.position.set(1.4,1.7,0);L.sg.add(S.rough);S.cut=cutGem(o.col,1.6);S.cut.position.set(1.4,1.9,0);S.cut.visible=false;L.sg.add(S.cut);
     S.pl=new THREE.PointLight(o.col,0,12);S.pl.position.set(1.4,3,1.5);L.sg.add(S.pl);S.bx=box(2.4,1,1.8,shine(0x2a2f6a),5.2,.6,0);L.sg.add(S.bx);},
-   update(L,S,dt,t){S.wh.rotation.y+=dt*(L.running?20:1);const p=L.p;S.rough.visible=p<.55;S.rough.rotation.y=t*2;S.rough.scale.setScalar(1-p*.5);S.cut.visible=p>=.55;S.cut.rotation.y=t*1.5;S.cut.position.y=1.9+Math.sin(t*3)*.1;S.pl.intensity=p>.55?2.2:0;
-    if(L.running&&Math.random()<.3)burst(V(1.4,1.8,0),[0xffffff,o.col],1,2,.08);}}
+   update(L,S,dt,t){S.wh.rotation.y+=dt*(L.held?20:1);const p=L.p;S.rough.visible=p<.6;S.rough.rotation.y=t*2;S.rough.scale.setScalar(1-p*.7);S.cut.visible=p>.25;S.cut.scale.setScalar(.35+.65*Math.min(1,(p-.25)/.6));S.cut.rotation.y=t*1.5;S.cut.position.y=1.9+Math.sin(t*3)*.1;S.pl.intensity=p*2.2;
+    if(L.held&&Math.random()<.3)burst(V(1.4,1.8,0),[0xffffff,o.col],1,2,.08);}}
  ]};}
 LEVELS.em=gemLevel({id:'em',name:'Emerald',hex:'#2fd68f',lush:true,col:0x1fd18f,rock:0x6e7a6e,ground:0x5a8a4a,
  mood:[0x3aa8ee,0xd8f5d0,0xd8f5d0,0xe8fff0,0x4a9a4a,0xfff3d0,1.0],
@@ -843,8 +851,8 @@ LEVELS.em=gemLevel({id:'em',name:'Emerald',hex:'#2fd68f',lush:true,col:0x1fd18f,
  n1:'Emeralds sit in cracks of mountain rock. Miners chip gently, because one hard hit can crack a gem and ruin its value.',
  n2:'Miners wash and sieve the broken rock. Heavy gem crystals stay in the sieve while gravel falls through.',
  n3:'A gem cutter grinds flat faces, called facets, so light bounces around inside the stone and makes it sparkle.'});
-LEVELS.ru=gemLevel({id:'ru',name:'Ruby',hex:'#e0314b',lush:false,col:0xe0314b,rock:0xdcdcdc,ground:0xe8eef4,
- mood:[0x4a9ae8,0xe0f2ff,0xe0f2ff,0xeaf6ff,0xb9d0e0,0xffffff,1.05],
+LEVELS.ru=gemLevel({id:'ru',name:'Ruby',hex:'#e0314b',lush:false,col:0xe0314b,rock:0x6a5a66,ground:0x8d9aa8,
+ mood:[0x4a9ae8,0xbfd6ea,0xbfd6ea,0xcfe0ee,0x8fa3b5,0xfff1d6,.9],
  tale:'Above the Hunza valley the Karakoram peaks glow white and blue. Deep in the white marble, red stones the colour of sunrise are hiding.',
  fact:'Pakistan’s rubies come from the northern mountains, where they form inside marble rock.',
  bookline:'Ruby, a red gemstone from the northern mountains of Pakistan.',
