@@ -81,12 +81,15 @@ details{margin-top:10px;background:#fff;border:2px solid #e0c98a;border-radius:1
 @media (max-width:420px){.top{gap:6px}.brand{font-size:13.5px;padding:8px 10px;flex:1 1 auto;text-align:center}.pill{padding:8px 10px;font-size:13px;white-space:nowrap}.pill.btn{padding:8px}#score{min-width:0}}
 @media (max-width:420px){.pill.gear{font-size:0;gap:0}}
 @media (max-width:380px){.brand{font-size:12px;padding:8px 6px}#score{padding:8px 8px}}
+#bk[hidden],.zc[hidden]{display:none!important}#bk{font-size:14px;font-weight:800}.inlv .brand{display:none}.inlv #bk{margin-right:auto}
+.zc{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;gap:8px}.zc .pill{width:46px;height:46px;padding:0;font-size:24px;line-height:1;justify-content:center;pointer-events:auto}
 </style>
 <canvas id="gl" tabindex="0" aria-label="3D game world"></canvas>
 <div id="vig"></div>
 <div id="hud">
  <div class="top">
   <button class="pill btn gear" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Menu</button>
+  <button class="pill btn" id="bk" hidden aria-label="Back to map">&#8592; Map</button>
   <div class="brand">Pakistan <b>Unearthed</b></div>
   <div class="tr"><div class="pill" id="score">0 / 8</div><button class="pill btn" id="qs" aria-label="Mute or unmute sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="qsw" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button></div>
  </div>
@@ -96,6 +99,7 @@ details{margin-top:10px;background:#fff;border:2px solid #e0c98a;border-radius:1
   <div class="row"><button class="big" id="act" hidden>Go</button><button class="big go" id="nx" hidden>Next</button><button class="mini" id="book">Gem Vault</button></div>
  </div>
 </div>
+<div id="zc" class="zc" hidden><button class="pill btn" id="zin" aria-label="Zoom in">+</button><button class="pill btn" id="zout" aria-label="Zoom out">&minus;</button><button class="pill btn" id="zrs" aria-label="Reset view">&#8634;</button></div>
 <div id="modal"><div id="card" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <div id="loader"><i></i>Pakistan Unearthed is loading...</div>
 <script>/**
@@ -255,13 +259,13 @@ cvs.addEventListener('pointerdown',e=>{SFX.init();touches.set(e.pointerId,e);ptr
  if(touches.size===2){const a=[...touches.values()];ptr.pinch=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);}
  if(G.onDown)G.onDown(e);});
 cvs.addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,e);ptr.last=e;
- if(touches.size===2&&G.mode==='map'){const a=[...touches.values()],d=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);rig.gr=clamp(rig.gr*(ptr.pinch/d),14,90);ptr.pinch=d;return;}
+ if(touches.size===2&&G.mode==='map'){const a=[...touches.values()],d=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY),mx=(a[0].clientX+a[1].clientX)/2,my=(a[0].clientY+a[1].clientY)/2;rig.gr=clamp(rig.gr*(ptr.pinch/d),12,100);ptr.pinch=d;if(ptr.mx!==undefined&&G.pan)G.pan(mx-ptr.mx,my-ptr.my);ptr.mx=mx;ptr.my=my;ptr.moved=true;return;}
  if(!ptr.down)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;ptr.x=e.clientX;ptr.y=e.clientY;
  if(Math.hypot(e.clientX-ptr.sx,e.clientY-ptr.sy)>7)ptr.moved=true;
  if(G.onDrag)G.onDrag(e,dx,dy);});
-function up(e){touches.delete(e.pointerId);if(!ptr.down)return;if(touches.size===0){ptr.down=false;const tap=!ptr.moved&&performance.now()-ptr.t0<450;if(G.onUp)G.onUp(e,tap);}}
+function up(e){touches.delete(e.pointerId);ptr.mx=undefined;if(!ptr.down)return;if(touches.size===0){ptr.down=false;const tap=!ptr.moved&&performance.now()-ptr.t0<450;if(G.onUp)G.onUp(e,tap);}}
 cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
-cvs.addEventListener('wheel',e=>{if(G.mode==='map'){e.preventDefault();rig.gr=clamp(rig.gr*(1+e.deltaY*.001),14,90);}},{passive:false});
+cvs.addEventListener('wheel',e=>{if(G.mode==='map'){e.preventDefault();rig.gr=clamp(rig.gr*(1+e.deltaY*.001),12,100);}},{passive:false});
 </script>
 <script>
 /* ================= WORLD MAP: floating Pakistan diorama ================= */
@@ -372,8 +376,8 @@ function pickBeacon(e){setNDC(e);const r=ray.intersectObjects(beacons.map(b=>b.u
 function selectSite(s){
  if(!LEVELS[s.lv]){beep('pop');floatText(s.b.position.clone().add(V(0,3,0)),'Coming soon!','#ffe27a');return;}
  beep('chime');const lv=LEVELS[s.lv];const p=s.b.position;camTo(V(p.x,p.y+1,p.z),.15,1.0,13);
- setTimeout(()=>{if(G.mode!=='map')return;openCard('<div class="kick">'+GNAME[s.g]+' &middot; '+s.prov+'</div><h2>'+s.n+'</h2><div class="kick" style="color:#8a6a2a;margin-top:10px">A story, not history</div><p class="tale" style="margin-top:4px">'+lv.tale+'</p><p><b>Fact:</b> '+lv.fact+'</p><div class="acts"><button class="big go" id="go">Start digging</button></div>');
-  $('go').onclick=()=>{closeCard();startLevel(s);};},550);
+ setTimeout(()=>{if(G.mode!=='map')return;openCard('<div class="kick">'+GNAME[s.g]+' &middot; '+s.prov+'</div><h2>'+s.n+'</h2><div class="kick" style="color:#8a6a2a;margin-top:10px">A story, not history</div><p class="tale" style="margin-top:4px">'+lv.tale+'</p><p><b>Fact:</b> '+lv.fact+'</p><div class="acts"><button class="big go" id="go">Start digging</button><button class="big" id="gb">Back to map</button></div>');
+  $('go').onclick=()=>{closeCard();startLevel(s);};$('gb').onclick=()=>{beep('ui');closeCard();mapCam();};},550);
 }
 /* ---------- level lifecycle ---------- */
 function startLevel(s){
@@ -423,7 +427,7 @@ G.onDown=e=>{if(G.mode==='map')hint(null,null);
  if(G.mode==='level'&&L&&L.st&&L.st.kind==='sweep'&&!L.done){sweepAt(e);}
 };
 G.onDrag=(e,dx,dy)=>{
- if(G.mode==='map'){rig.gth=clamp(rig.gth-dx*.005,-1.3,1.3);rig.gph=clamp(rig.gph-dy*.004,.55,1.28);}
+ if(G.mode==='map'){if(touches.size>1)return;rig.gth=clamp(rig.gth-dx*.006,-2.4,2.4);rig.gph=clamp(rig.gph-dy*.005,.3,1.45);}
  else if(G.mode==='level'&&L&&L.st){
   if(L.st.kind==='sweep'&&!L.done)sweepAt(e);
   else if(L.st.cam){const b=L.st.cam;rig.gth=clamp(rig.gth-dx*.004,(b.th||0)-(b.lim||.7),(b.th||0)+(b.lim||.7));rig.gph=clamp(rig.gph-dy*.003,(b.ph||1)-.3,(b.ph||1)+.3);}
@@ -1210,7 +1214,7 @@ G.facts=function(){
 </script>
 <script>
 /* ================= DISTINCT MIDDLE STEPS: chromite table, iron magnet, cement ball mill ================= */
-LEVELS.cr.steps[1]={title:'Shake the table',kind:'hold',label:'Hold to shake',rate:.2,hint:'Hold the button. Heavy dark chromite slides to the bin, light waste washes away.',cam:{t:[0,1.5,0],th:.28,ph:1.0,r:15},
+LEVELS.cr.steps[1]={title:'Shake the table',kind:'hold',label:'Hold to shake',rate:.2,hint:'Hold the button. Heavy dark chromite slides to the bin, light waste washes away.',cam:{t:[0,1.5,0],th:.28,ph:1.3,r:18},
  note:'Chromite is heavy. On a shaking table, heavy dark grains stay and travel one way while light waste washes off the other side.',
  setup(L,S){S.tb=new THREE.Group();L.sg.add(S.tb);S.tb.add(box(9,.3,4.4,mat(0x8a929c),0,1.2,0));for(let i=0;i<9;i++)S.tb.add(box(.08,.12,4.2,mat(0x6c747e),-4+i,1.42,0));
   [[-3.8,-2],[3.8,-2],[-3.8,2],[3.8,2]].forEach(p=>L.sg.add(cyl(.12,.12,1.2,mat(0x555a62),p[0],.6,p[1],8)));
@@ -1218,7 +1222,7 @@ LEVELS.cr.steps[1]={title:'Shake the table',kind:'hold',label:'Hold to shake',ra
   S.g=[];for(let i=0;i<46;i++){const dk=i%2===0,c=dk?0x25232a:0xd8cfc0,m=box(.2,.14,.2,mat(c),0,1.5,0);m.userData={dk,x0:rr(-3.8,3.2),z0:rr(-1.8,1.8),r:Math.random()};L.sg.add(m);S.g.push(m);}},
  update(L,S,dt,t){const q=L.p,e=q*q*(3-2*q);S.tb.position.z=L.held?Math.sin(t*34)*.07:0;
   S.g.forEach(m=>{const u=m.userData;if(u.dk){m.position.set(lerp(u.x0,4.8+u.r*.5,e),1.5-e*.5+(e>.85?-.2:0),lerp(u.z0,(u.r-.5)*1.2,e));}else{m.position.set(lerp(u.x0,u.x0*.6,e),lerp(1.5,.9,e*e),lerp(u.z0,-3.6+u.r*.6,e));}});}};
-LEVELS.fe.steps[1]={title:'Magnetic separator',kind:'run',label:'Switch on magnet',rate:.17,hint:'Press the button. The magnet pulls iron ore off the belt and drops waste rock further on.',cam:{t:[1,1.5,0],th:.3,ph:1.0,r:17},
+LEVELS.fe.steps[1]={title:'Magnetic separator',kind:'run',label:'Switch on magnet',rate:.17,hint:'Press the button. The magnet pulls iron ore off the belt and drops waste rock further on.',cam:{t:[-1.5,1.5,0],th:.3,ph:1.25,r:21},
  note:'A strong magnet drum grabs iron-rich pieces so they fall in a nearer bin, while non-magnetic waste flies further. This is how iron ore is concentrated.',
  setup(L,S){S.off=0;L.sg.add(box(12,.3,1.6,mat(0x1f2328),-3,1.3,0));[-8,-5,-2].forEach(x=>{L.sg.add(cyl(.12,.12,1.3,mat(0x555a62),x,.65,.9,8));L.sg.add(cyl(.12,.12,1.3,mat(0x555a62),x,.65,-.9,8));});
   S.dr=cyl(.9,.9,1.9,shine(0xb0523a),3,1.3,0,20);S.dr.rotation.x=Math.PI/2;L.sg.add(S.dr);L.sg.add(box(.2,.9,2.2,glow(0xff6b4a,.5),3,1.3,0));
@@ -1228,7 +1232,7 @@ LEVELS.fe.steps[1]={title:'Magnetic separator',kind:'run',label:'Switch on magne
  update(L,S,dt,t){if(L.running)S.off+=dt*3.2;S.dr.rotation.y+=dt*(L.running?4:.5);
   S.lu.forEach((m,i)=>{const s=(S.off+i*.9)%16,u=m.userData;m.visible=L.running||L.done;if(s<9){m.position.set(-8+s,1.65,(i%3-1)*.4);}else{const a=s-9;if(u.ore){m.position.set(1+a*.52,Math.max(.5,1.65-a*a*.42),Math.min(3,(i%3-1)*.4+a*.95));}else{m.position.set(1+a*1.0,Math.max(.5,1.65-a*a*.22),Math.min(3,(i%3-1)*.4+a*.7));}}m.rotation.x+=dt*3;});
   S.pa.scale.setScalar(.2+.8*L.p);S.pb.scale.setScalar(.2+.6*L.p);}};
-LEVELS.cem.steps[1]={title:'Grind the raw mix',kind:'hold',label:'Hold to grind',rate:.2,hint:'Hold the button. The big mill grinds limestone and clay into fine raw powder.',cam:{t:[1,2,0],th:.25,ph:1.0,r:16},
+LEVELS.cem.steps[1]={title:'Grind the raw mix',kind:'hold',label:'Hold to grind',rate:.2,hint:'Hold the button. The big mill grinds limestone and clay into fine raw powder.',cam:{t:[1,2,0],th:.25,ph:1.2,r:20},
  note:'Limestone is mixed with a little clay and ground in a rotating drum with steel balls until it is a fine powder, ready for the kiln.',
  setup(L,S){S.md=new THREE.Group();S.md.position.set(0,2.3,0);L.sg.add(S.md);const dr=cyl(1.5,1.5,6,shine(0x7c8590),0,0,0,24);dr.rotation.z=Math.PI/2;S.md.add(dr);for(let i=0;i<4;i++){const r=cyl(1.56,1.56,.22,mat(0xffc83d),-2.2+i*1.45,0,0,24);r.rotation.z=Math.PI/2;S.md.add(r);}
   [[-2.4,0],[2.4,0]].forEach(p=>L.sg.add(box(.6,2.2,2.4,mat(0x555a62),p[0],1.1,p[1])));L.sg.add(box(8,.3,3,mat(0x2c3036),0,.15,0));
@@ -1238,6 +1242,26 @@ LEVELS.cem.steps[1]={title:'Grind the raw mix',kind:'hold',label:'Hold to grind'
   S.pf.forEach((d,i)=>{const k=((t*.9+i/8)%1);d.position.set(3+k*1.9,1.6-k*.9,Math.sin(i*2)*.3);d.visible=L.held;});S.pw.scale.setScalar(.15+.85*L.p);}};
 /* presenter shortcut: skip the current step from the menu */
 G.skipStep=()=>{if(G.mode==='level'&&L&&L.st&&!L.done){L.p=1;finishStep();}};
+</script>
+<script>
+(function(){
+const bk=$('bk'),zc=$('zc');
+function sync(){const m=G.mode;bk.hidden=m!=='level';zc.hidden=m!=='map';document.body.classList.toggle('inlv',m==='level');}
+setInterval(sync,250);sync();
+let armed=0;
+bk.onclick=()=>{
+ const fresh=L&&L.i===0&&L.p<.15&&!L.done;
+ if(!fresh&&!armed){armed=1;bk.textContent='Leave? Tap again';beep('pop');setTimeout(()=>{armed=0;bk.innerHTML='&#8592; Map';},2500);return;}
+ armed=0;bk.innerHTML='&#8592; Map';beep('ui');closeCard();G.paused=false;enterMap();};
+const Z=f=>{rig.gr=clamp(rig.gr*f,12,100);beep('ui');};
+$('zin').onclick=()=>Z(.75);$('zout').onclick=()=>Z(1.33);$('zrs').onclick=()=>{beep('ui');mapCam();};
+G.pan=(dx,dy)=>{const k=rig.r*.0016,c=Math.cos(rig.th),s=Math.sin(rig.th);
+ rig.gt.x=clamp(rig.gt.x-(dx*c+dy*s)*k,-24,24);rig.gt.z=clamp(rig.gt.z+(dx*s-dy*c)*k,-30,20);};
+})();
+
+/* factory floor under the processing machines */
+['cr','fe','cem'].forEach(id=>{const st=LEVELS[id].steps[1],o=st.setup;st.setup=function(L,S){o(L,S);
+ L.sg.add(box(26,.3,13,mat(0x8b9097),0,.05,0));L.sg.add(box(26,.26,.5,mat(0xf2c230),0,.1,6.3));L.sg.add(box(26,.26,.5,mat(0xf2c230),0,.1,-6.3));};});
 </script>
 <script>
 /* ================= BOOT ================= */
