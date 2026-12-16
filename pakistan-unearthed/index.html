@@ -1,3 +1,9 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f3b3a">
 <title>Pakistan Unearthed</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
 <style>
@@ -85,6 +91,7 @@ details{margin-top:10px;background:#fff;border:2px solid #e0c98a;border-radius:1
 .zc{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;gap:8px}.zc .pill{width:46px;height:46px;padding:0;font-size:24px;line-height:1;justify-content:center;pointer-events:auto}
 @media (max-width:600px){#hint{font-size:17px}#note{font-size:17px;line-height:1.45}#card{font-size:17px}#card p,#card .tale{font-size:17px;line-height:1.45}#card .tile span{font-size:16px}#card .tile strong{font-size:17px}}
 #card .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#card .acts .big{flex:1 1 150px;min-width:0;padding-left:12px;padding-right:12px;white-space:normal}
+@media (max-width:600px){body{font-size:17px}.big{font-size:21px;padding:17px 22px}.mini{font-size:17px}.pill{font-size:16px}#hint{font-size:19px;line-height:1.3}#hint small{font-size:14px}#note{font-size:18px}#card,#card p,#card .tale,details,.how{font-size:18px}#card h2{font-size:30px}#card .kick{font-size:14px}#card .tile strong{font-size:18px}#card .tile span{font-size:16px}summary{font-size:19px}.sbtn{font-size:18px}#card input.nm{font-size:20px}.float{font-size:22px}}
 </style>
 <canvas id="gl" tabindex="0" aria-label="3D game world"></canvas>
 <div id="vig"></div>
@@ -202,7 +209,7 @@ const SFX=(()=>{let ac=null,mg=null,sg=null,mgn=null,bus=null,mus=null,step=0,on
  const R=Math.random,live=()=>ac&&on&&!G.paused;
  function init(){if(ac){if(ac.state==='suspended')ac.resume();return;}
   try{ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=.7;mg.connect(ac.destination);
-   sg=ac.createGain();sg.connect(mg);mgn=ac.createGain();mgn.gain.value=musOn?1:0;mgn.connect(mg);bus=ac.createGain();const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;const dl=ac.createDelay(1),fb=ac.createGain(),wt=ac.createGain();dl.delayTime.value=.37;fb.gain.value=.33;wt.gain.value=.3;bus.connect(lp);lp.connect(mgn);lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wt);wt.connect(mgn);
+   sg=ac.createGain();sg.connect(mg);mgn=ac.createGain();mgn.gain.value=musOn?1:0;mgn.connect(mg);bus=ac.createGain();const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;const dl=ac.createDelay(1),fb=ac.createGain(),wt=ac.createGain();dl.delayTime.value=.37;fb.gain.value=.33;wt.gain.value=.3;bus.connect(lp);lp.connect(mgn);lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wt);wt.connect(mgn);
    const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;nbuf=b;startMusic();if(amb)ambient(amb.k);}catch(e){ac=null;}}
  function tone(f,d,type,v,sl,at,dest){if(!live())return;const t=ac.currentTime+(at||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*sl),t+d);
   g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||sg);o.start(t);o.stop(t+d+.02);}
@@ -214,17 +221,17 @@ const SFX=(()=>{let ac=null,mg=null,sg=null,mgn=null,bus=null,mus=null,step=0,on
  const MM=[0,null,4,null,7,null,9,7,4,null,2,null,0,null,null,null,2,null,4,null,7,9,12,null,9,7,4,null,2,null,0,null],MC=[0,-3,-5,-7];
  const LM=[0,null,3,null,5,null,7,null,5,null,3,null,0,null,-2,null,0,null,3,5,7,null,10,null,7,5,3,null,0,null,null,null],LC=[0,-4,-7,-5];
  function startMusic(){clearInterval(mus);const lv=mode==='level',M=lv?LM:MM,C=lv?LC:MC,base=lv?220:293.66;
-  mus=setInterval(()=>{if(!ac||!musOn||!on||document.hidden||G.paused)return;const n=M[step%M.length],bar=(step>>3)%4;
+  mus=setInterval(()=>{if(!ac||!musOn||!on||document.hidden||G.paused||mode==='level')return;const n=M[step%M.length],bar=(step>>3)%4;
    if(step%8===0){const r=C[bar];[-12,-5,4].forEach((o,i)=>pad(NOTE(base,r+o),4.6,.022-i*.003));}
    if(n!=null){const f=NOTE(base,n);tone(f,1.1,'triangle',.05,0,0,bus);tone(f*2,.6,'sine',.012,0,0,bus);}
-   step++;},lv?600:500);}
- function ambient(k){if(amb&&amb.stop)amb.stop();amb={k};if(!ac||!k||k==='none')return;
+   step++;},lv?600:640);}
+ function ambient(k){if(amb&&amb.stop)amb.stop();amb={k};if(!ac||!k||k==='none'||mode==='level')return;
   const s=ac.createBufferSource();s.buffer=nbuf;s.loop=true;const f=ac.createBiquadFilter(),g=ac.createGain(),lf=ac.createOscillator(),lg=ac.createGain();
   const P={wind:['lowpass',260,.5,.012,.12,.006],sea:['lowpass',320,.5,.02,.1,.012],cave:['lowpass',120,.5,.008,.05,.003],river:['lowpass',900,.4,.012,.3,.004],hum:['lowpass',110,1,.01,.2,.002],birds:['lowpass',200,.5,0,.1,0]}[k]||['lowpass',200,.5,.008,.1,.002];
   f.type=P[0];f.frequency.value=P[1];f.Q.value=P[2];g.gain.value=P[3];lf.frequency.value=P[4];lg.gain.value=P[5];lf.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(sg);s.start();lf.start();
   const iv=setInterval(()=>{if(!live()||document.hidden)return;if(k==='cave'&&R()<.5)SFX.drip();if((k==='birds'||k==='river')&&R()<.45)SFX.chirp();if(k==='wind'&&R()<.1)SFX.chirp();if(k==='sea'&&R()<.3)SFX.gull();},1700);
   amb={k,stop(){clearInterval(iv);try{s.stop();lf.stop();}catch(e){}s.disconnect();g.disconnect();}};}
- return{init,ambient,setMode(m){if(mode!==m){mode=m;step=0;if(ac)startMusic();}},
+ return{init,ambient,setMode(m){if(mode!==m){mode=m;step=0;if(m==='level'&&amb&&amb.stop){amb.stop();amb={k:null};}if(ac)startMusic();}},
   hit(){const f=85+R()*50;tone(f,.14,'triangle',.16,.5);noise(.12,.25,700+R()*500);},
   crack(){noise(.24,.32,2200+R()*800);tone(200+R()*60,.1,'triangle',.09,.4);tone(90,.2,'sine',.12,.5,.03);},
   clink(){const f=1500+R()*700;tone(f,.14,'triangle',.09,.7);tone(f*1.5,.1,'sine',.05,.8,.01);noise(.05,.12,5000,'highpass');},
